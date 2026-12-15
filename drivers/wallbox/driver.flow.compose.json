@@ -786,8 +786,8 @@
       "id": "paused_by_homey",
       "title": {
         "en": "Charging !{{is|is not}} paused by Homey Energy",
-        "nl": "Laden !{{is|is niet}} gepauzeerd door Homey Energie",
-        "fr": "La charge !{{est|n'est pas}} mise en pause par Homey Énergie"
+        "nl": "Laden !{{is|is niet}} gepauzeerd door Homey Energy",
+        "fr": "La charge !{{est|n'est pas}} mise en pause par Homey Energy"
       },
       "hint": {
         "en": "True when target power paused charging, not the user, the car or a solar or power wait.",
@@ -801,8 +801,8 @@
       "id": "change_ampere",
       "title": {
         "en": "Change charging current",
-        "nl": "Verander laadsnelheid",
-        "fr": "Modifier la vitesse de chargement"
+        "nl": "Laadstroom wijzigen",
+        "fr": "Modifier le courant de charge"
       },
       "titleFormatted": {
         "en": "Set the charging current to [[ampere]]",

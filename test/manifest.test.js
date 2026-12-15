@@ -220,14 +220,45 @@ test('store texts: README.txt plus README.<language>.txt per locale, the names H
     assert.ok(fs.readFileSync(path.join(ROOT, file), 'utf8').trim().length > 0, `${file} is empty`);
 });
 
+// Names of the other Wallbox app in the store, not "your Wallbox charger"
+const OTHER_APP = /Wallbox Charger|Wallbox Laadpaal|Borne de charge Wall[Bb]ox/;
+const storeTextFiles = () => fs.readdirSync(ROOT).filter(name => /^README.*\.txt$/.test(name));
+
+// Every string in a JSON value, with its path
+function strings(value, at = '') {
+  if (typeof value === 'string') return [[at, value]];
+  if (value && typeof value === 'object')
+    return Object.entries(value).flatMap(([key, item]) => strings(item, at ? `${at}.${key}` : key));
+  return [];
+}
+
 test('store texts: one or two paragraphs of plain text, no URLs, no other app named (App Store guideline 1.3)', () => {
-  const others = /Wallbox Charger|Wallbox Laadpaal|Borne de charge WallBox/; // app names, not "your Wallbox charger"
-  for (const file of fs.readdirSync(ROOT).filter(name => /^README.*\.txt$/.test(name))) {
+  for (const file of storeTextFiles()) {
     const text = fs.readFileSync(path.join(ROOT, file), 'utf8').trim();
     assert.ok(text.split(/\n\s*\n/).length <= 2, `${file}: more than two paragraphs`);
     assert.doesNotMatch(text, /https?:\/\/|www\./, `${file}: URL`);
     assert.doesNotMatch(text, /^\s*([#*>-]|\d+\.)\s/m, `${file}: markdown`);
-    assert.doesNotMatch(text, others, `${file}: names another app`);
+    assert.doesNotMatch(text, OTHER_APP, `${file}: names another app`);
+  }
+});
+
+test('driver name and changelog name no other app; credits are in the manifest contributors', () => {
+  for (const [at, text] of [...strings(driver.name, 'name'), ...strings(read('.homeychangelog.json'))])
+    assert.doesNotMatch(text, OTHER_APP, at);
+  const contributors = read('.homeycompose/app.json').contributors.developers.map(dev => dev.name);
+  assert.ok(contributors.includes('rkokkelk'), 'original author credited');
+});
+
+test('terms: "Homey Energy" stays untranslated, French says "charge" (not "chargement")', () => {
+  const texts = [
+    ...strings(read('app.json')),
+    ...LANGUAGES.flatMap(language => strings(locales[language], `locales/${language}`)),
+    ...storeTextFiles().map(file => [file, fs.readFileSync(path.join(ROOT, file), 'utf8')])
+  ];
+  for (const [at, text] of texts) {
+    assert.doesNotMatch(text, /Homey Energie|Homey Énergie/, at);
+    if (/(^|\.)fr$|\.fr\.txt$|locales\/fr/.test(at))
+      assert.doesNotMatch(text, /chargement/i, at);
   }
 });
 

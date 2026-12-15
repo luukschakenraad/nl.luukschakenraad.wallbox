@@ -1,8 +1,8 @@
 {
   "name": {
-    "en": "Wallbox Charger",
-    "nl": "Wallbox Laadpaal",
-    "fr": "Borne de charge Wallbox"
+    "en": "Charger",
+    "nl": "Laadpaal",
+    "fr": "Borne de recharge"
   },
   "class": "evcharger",
   "connectivity": [
