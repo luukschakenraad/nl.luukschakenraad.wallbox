@@ -919,9 +919,9 @@
     {
       "id": "resume_automations",
       "title": {
-        "en": "Resume automations (Eco-Smart, schedule)",
-        "nl": "Automatiseringen hervatten (Eco-Smart, schema)",
-        "fr": "Reprendre les automatisations (Eco-Smart, programmation)"
+        "en": "Resume Eco-Smart and schedule",
+        "nl": "Eco-Smart en schema hervatten",
+        "fr": "Reprendre Eco-Smart et la programmation"
       },
       "hint": {
         "en": "Hands charging back to the charger's Wallbox automations (Eco-Smart, schedule), like Resume in the Wallbox app after a Stop. Start overrides them and charges at once instead. Whether it charges then depends on the sun or the schedule, so there is no follow check. The status follows about 30 s later. Not sent when the charger already waits for solar or a schedule. Not possible while Homey Energy controls the charger.",

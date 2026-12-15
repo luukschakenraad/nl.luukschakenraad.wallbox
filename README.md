@@ -13,7 +13,7 @@ Based on [Wallbox Charger](https://github.com/rkokkelk/nl.xseth.wallbox) (`nl.xs
   * "Charging" shows a start or stop at once, before the charger follows; the poll about 30 s later shows what it really does. The status always comes from the latest poll.
 * **Built for the Wallbox rate limits:**
   * one login per account, tokens kept over restarts
-  * no extra reads around commands (only one poll about 30 s after a start, stop, Eco-Smart change or Resume automations); a write that changes nothing (same current, lock or Eco-Smart mode) isn't sent
+  * no extra reads around commands (only one poll about 30 s after a start, stop, Eco-Smart change or "Resume Eco-Smart and schedule"); a write that changes nothing (same current, lock or Eco-Smart mode) isn't sent
   * the "Change charging current" card: decreases go out at once, increases at most once a minute (the newest value wins), with result tokens (sent, queued, unchanged)
   * back-off when Wallbox is busy, and several chargers on one account share the budget (at least 60 s per charger, polls spread over the interval); a charger that left the account backs off on its own
 * **Others may change the charger too:** the app trusts the latest poll, not its own last command.
@@ -38,7 +38,7 @@ Based on [Wallbox Charger](https://github.com/rkokkelk/nl.xseth.wallbox) (`nl.xs
 * Several chargers per account, repair to log in again
 
 ## Flow cards
-The app reads the charger from the Wallbox cloud at every poll (default every 2 minutes, plus one poll about 30 s after a start or stop, a pause or resume for target power, an Eco-Smart change or Resume automations). A trigger fires at the first poll that sees the change, so a change made in the Wallbox app shows up within one poll interval. The first poll after the app starts fires nothing, as there is nothing to compare with yet.
+The app reads the charger from the Wallbox cloud at every poll (default every 2 minutes, plus one poll about 30 s after a start or stop, a pause or resume for target power, an Eco-Smart change or "Resume Eco-Smart and schedule"). A trigger fires at the first poll that sees the change, so a change made in the Wallbox app shows up within one poll interval. The first poll after the app starts fires nothing, as there is nothing to compare with yet.
 
 **Triggers**
 | Card | Fires when | Tokens |
@@ -72,7 +72,7 @@ The app reads the charger from the Wallbox cloud at every poll (default every 2 
 |---|---|
 | Change charging current | Sets the maximum current (6 A up to the charger's maximum, a fraction rounded down).<br>An unchanged value isn't sent; a decrease goes out at once, an increase at most once a minute (the newest value wins).<br>Returns `sent`, `queued` or `unchanged`, with the amps and seconds.<br>Fails while target power mode is Homey. |
 | Set Eco-Smart | Off, Eco mode or Full solar. Not sent when the charger already has that mode. Off while the charger waits for solar makes it charge at once. The status follows about 30 s later. Needs a Wallbox Power Meter. |
-| Resume automations (Eco-Smart, schedule) | Hands charging back to the Wallbox automations (Eco-Smart, schedule), like Resume in the Wallbox app after a Stop ("Automations paused"). Start overrides them and charges at once instead. No follow check: whether it charges depends on the sun or the schedule. The status follows about 30 s later. Not sent when the charger already waits for solar or a schedule. Fails while target power mode is Homey. |
+| Resume Eco-Smart and schedule | Hands charging back to the Wallbox automations (Eco-Smart, schedule), like Resume in the Wallbox app after a Stop ("Automations paused"). Start overrides them and charges at once instead. No follow check: whether it charges depends on the sun or the schedule. The status follows about 30 s later. Not sent when the charger already waits for solar or a schedule. Fails while target power mode is Homey. |
 
 Homey's own cards for EV chargers also work: start and stop charging, charging started or stopped, charging state changed, lock and unlock, target power and target power mode. Start and stop are checked by "Charger did not follow a command". In target power mode Homey, a start with too low a target fails.
 
@@ -80,7 +80,7 @@ Homey also adds cards of its own for every number value, such as "Energy this se
 
 **Eco-Smart in flows** (how Wallbox behaves, seen on a Commander 2)
 - Start charges at once and overrides Eco-Smart, also when Eco-Smart is switched on during the session.
-- To hand charging over to Eco-Smart, set the mode with "Set Eco-Smart" and then use "Resume automations", also while the car charges. Don't use Stop for this: Wallbox then pauses the automations too ("Automations paused" in the Wallbox app), and Eco-Smart won't start by itself.
+- To hand charging over to Eco-Smart, set the mode with "Set Eco-Smart" and then use "Resume Eco-Smart and schedule", also while the car charges. Don't use Stop for this: Wallbox then pauses the automations too ("Automations paused" in the Wallbox app), and Eco-Smart won't start by itself.
 - While the charger waits for solar, Wallbox won't pause it, and switching Eco-Smart off makes it charge at full current within about 30 s. To leave Eco-Smart without charging, switch it off and stop the charger once charging starts.
 - Now and then Wallbox takes a start and the charger stays paused. "Charger did not follow a command" then fires with "Still paused", so a flow can try again a few minutes later.
 

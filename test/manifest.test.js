@@ -159,6 +159,16 @@ test('conditions invert with !{{...|...}}', () => {
   }
 });
 
+test('flow card titles have no parentheses (App Store guideline 1.9.1)', () => {
+  for (const type of ['triggers', 'conditions', 'actions'])
+    for (const found of flow[type])
+      for (const key of ['title', 'titleFormatted'])
+        for (const language of LANGUAGES) {
+          const text = (found[key] || {})[language] || '';
+          assert.doesNotMatch(text, /[()]/, `${found.id}.${key}.${language}: ${text}`);
+        }
+});
+
 test('status dropdowns: ANY, GROUP and STATUS ids with the status titles', () => {
   const statusTitles = Object.fromEntries(capability('status').values.map(value => [value.id, value.title]));
   const trigger = card('triggers', c.FLOW.TRIGGER.STATUS_CHANGED).args[0];
