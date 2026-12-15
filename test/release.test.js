@@ -1,6 +1,6 @@
 'use strict';
 
-// What released devices, flows and Insights depend on, as shipped in 1.0.1.
+// What released devices, flows and Insights depend on, as shipped in 1.0.2.
 // Homey stores these ids: a rename or removal breaks the user's flows or devices.
 // Adding is fine. Removing or renaming needs a migration first: change this list
 // only together with one (see AGENTS.md, Releases and migrations).
