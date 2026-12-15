@@ -1,3 +1,3 @@
-An unofficial community app for Wallbox chargers, not affiliated with Wallbox. If you used Wallbox Charger before, pair your charger again in this app and then remove the old one.
+An unofficial community app for Wallbox chargers, not affiliated with Wallbox. It shows not only what your charger is doing, but also why: waiting for the car, the sun, a schedule or available power. Your flows get their own cards for a connected car, a finished session with its kWh, and a start or stop the charger didn't follow, with the reason.
 
-See what your charger is doing and why, and let your flows start, stop and steer charging, also on solar power with Eco-Smart. With Homey Energy, the charger can follow a target power. The app stays within the limits of the Wallbox cloud.
+For Homey Energy, a lifetime energy meter built from your Wallbox charging history keeps the totals right, and target power sets the right current for cars that charge on one or three phases. Flows can set Eco-Smart and hand charging back to it after a stop. The app stays usable when the Wallbox cloud is busy or briefly unreachable, and keeps within its request limits.

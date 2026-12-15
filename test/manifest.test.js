@@ -220,6 +220,17 @@ test('store texts: README.txt plus README.<language>.txt per locale, the names H
     assert.ok(fs.readFileSync(path.join(ROOT, file), 'utf8').trim().length > 0, `${file} is empty`);
 });
 
+test('store texts: one or two paragraphs of plain text, no URLs, no other app named (App Store guideline 1.3)', () => {
+  const others = /Wallbox Charger|Wallbox Laadpaal|Borne de charge WallBox/; // app names, not "your Wallbox charger"
+  for (const file of fs.readdirSync(ROOT).filter(name => /^README.*\.txt$/.test(name))) {
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8').trim();
+    assert.ok(text.split(/\n\s*\n/).length <= 2, `${file}: more than two paragraphs`);
+    assert.doesNotMatch(text, /https?:\/\/|www\./, `${file}: URL`);
+    assert.doesNotMatch(text, /^\s*([#*>-]|\d+\.)\s/m, `${file}: markdown`);
+    assert.doesNotMatch(text, others, `${file}: names another app`);
+  }
+});
+
 test('locales have the same keys', () => {
   const keys = (node, prefix = '') => Object.entries(node).flatMap(([key, value]) =>
     typeof value === 'object' ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`]).sort();

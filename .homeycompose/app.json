@@ -10,9 +10,9 @@
   },
   "brandColor": "#1E3A5F",
   "description": {
-    "en": "Smart and solar charging with your Wallbox",
-    "nl": "Slim en op zon laden met je Wallbox",
-    "fr": "Recharge intelligente et solaire avec votre Wallbox"
+    "en": "Know why your Wallbox charges or waits",
+    "nl": "Weet waarom je Wallbox laadt of wacht",
+    "fr": "Sachez pourquoi votre Wallbox charge ou attend"
   },
   "category": [
     "energy"
