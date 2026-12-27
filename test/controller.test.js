@@ -819,6 +819,27 @@ test('errors from the api: translated messages', async () => {
   }
 })
 
+test('urgent: a Stop and a lower card current, not a higher one or target power', async () => {
+  const record = own => {
+    const urgent = []
+    own.api.pause = async (id, options = {}) => { urgent.push(['pause', options.urgent === true]) }
+    own.api.setCurrent = async (id, amps, options = {}) => { urgent.push([amps, options.urgent === true]); return amps }
+    return urgent
+  }
+  const manual = await setup({ status: CHARGING })
+  const sent = record(manual)
+  await manual.controller.setCurrent(6)
+  await manual.controller.setCurrent(10)
+  await manual.send({ evcharger_charging: false })
+  assert.deepStrictEqual(sent, [[6, true], [10, false], ['pause', true]])
+
+  const homey = await setup({ status: CHARGING, phases: 1, mode: MODE.HOMEY, target: 2990 })
+  const target = record(homey)
+  await homey.send({ target_power: 1610 })
+  await homey.send({ target_power: 0 })
+  assert.deepStrictEqual(target, [[7, false], ['pause', false]])
+})
+
 test('throttled Stop: busy, retried at the first poll after retryAt', async t => {
   const { send, poll, api, calls, polls } = await setup({ status: CHARGING })
   let fail = true

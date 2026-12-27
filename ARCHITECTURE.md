@@ -40,7 +40,7 @@ The message never contains an e-mail, password, token, serial or URL query.
 ## lib/wallbox/account.js
 `new Account({ username, password, fetch, now, timers, persist, log, userAgent })`. `fetch`, `now` and `timers` are required (no globals).
 - `persist = { load() → tokens|null, save(tokens|null) }`, with `tokens = { jwt, jwtTtl, refresh, refreshTtl }`. The TTLs are epoch ms.
-- `request(method, path, { body, host: 'api'|'user', charger })` returns the parsed JSON, or null for an empty body. It throws a `WallboxError`.
+- `request(method, path, { body, host: 'api'|'user', charger, deadline, urgent })` returns the parsed JSON, or null for an empty body. It throws a `WallboxError`.
   - It signs in, refreshes and persists tokens by itself.
   - On a 401 it refreshes once, then retries once.
   - A sign-in 401, or the third sign-in 403 in a row, gives `auth_rejected`, and there are no sign-ins after that until `verifyCredentials`. The first two 403s are a throttle.
@@ -49,6 +49,7 @@ The message never contains an e-mail, password, token, serial or URL query.
   - A sign-in or token refresh answered with a 5xx gives `throttled` too: signing in again soon can make an account lockout last.
   - `deadline` (ms): no budget wait past it, and the fetch timeout ends there. Pairing and repair use it (`TIMING.PAIR_LIMIT`), so the pair view gets "busy, retry in N min" instead of giving up.
   - While blocked, it throws `throttled` with `sent: false` and doesn't fetch.
+  - `urgent` (a Stop, a lower current from the card) is sent while blocked too. The budget still counts. It may refresh the token, but never signs in while blocked. The back-off stays: a success doesn't end it or reset its level, another throttle never shortens it or raises the level (a longer Retry-After counts).
   - A 403 on a write gives `refused`.
   - Budget: sliding windows `TIMING.GET_BUDGET` and `TIMING.WRITE_BUDGET`. It waits up to `TIMING.BUDGET_WAIT` for room, else throws `throttled` with `sent: false`.
   - Every fetch has a `TIMING.FETCH_TIMEOUT` timeout and gives `timeout`; network errors give `network`.
@@ -66,9 +67,9 @@ The message never contains an e-mail, password, token, serial or URL query.
 `new WallboxApi(account)`. Hosts: `api` is https://api.wall-box.com/, `user` is https://user-api.wall-box.com/.
 - `listChargers({ deadline })` returns `[{ id, name }]` (v3/chargers/groups).
 - `getStatus(id)` returns the raw JSON (chargers/status/{id}), with `charger: id` for the back-off. A 2xx without `status_id` and `config_data` (empty, an error object) gives `bad_response`, so it is no poll.
-- `setCurrent(id, amps)` returns the amps set. It does a PUT v2/charger/{id} `{ maxChargingCurrent }` with no GET before it. The value comes from `data.chargerData.maxChargingCurrent` in the response, else the requested amps.
+- `setCurrent(id, amps, { urgent })` returns the amps set. It does a PUT v2/charger/{id} `{ maxChargingCurrent }` with no GET before it. The value comes from `data.chargerData.maxChargingCurrent` in the response, else the requested amps.
 - `setLocked(id, locked)` (PUT v2/charger/{id} `{ locked: 0|1 }`).
-- `pause(id)` and `resume(id)` (POST v3/chargers/{id}/remote-action, action 2 and 1). `resume` is the manual start that overrides Eco-Smart and schedules.
+- `pause(id, { urgent })` and `resume(id)` (POST v3/chargers/{id}/remote-action, action 2 and 1). `resume` is the manual start that overrides Eco-Smart and schedules.
 - `resumeAutomations(id)` (remote-action, action 9): Wallbox's Resume, Eco-Smart and schedules take over again.
 - `setEcoSmart(id, mode)`, with mode an `ECO_SMART` id (PUT v4/chargers/{id}/eco-smart).
 - `sessions(id, start, end)` returns the raw JSON (v4/sessions/stats; start and end in seconds).
@@ -130,6 +131,7 @@ The message never contains an e-mail, password, token, serial or URL query.
 - `setLocked(locked)`, `setEcoSmart(mode)` (the poll about 30 s later).
 - `resumeAutomations()` (the card): no follow check, the poll about 30 s later; not sent while the latest poll shows `eco_smart` or `scheduled`; fails in Homey mode with `MSG.HOMEY_CONTROLS`; a refusal says why (no car, locked); drops a Stop retry.
 - `phases` (for the amps: measured or seen this session, else the last known ones), `measuredPhases`, `minimumPhases()`, `phasesFor(status, amps, kw)`.
+- Stop, and a lower current from the card, are sent as `urgent`: also during a back-off. A target pause or target current, and everything else, waits.
 - On a throttled command, the card fails with `MSG.BUSY`. Stop, a lower current and a target pause are kept as retry intents and run on the first poll after `retryAt`, only while the same session is open and for at most `TIMING.RETRY_EXPIRE`.
 - Persisted in the store: `phases`, `targetPaused`.
 

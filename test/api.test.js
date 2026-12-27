@@ -173,6 +173,22 @@ test('api: setCurrent sends no GET before the PUT and reads the PUT response', a
   assert.deepStrictEqual(empty.calls.map(call => call.method), ['PUT']);
 });
 
+test('api: pause and setCurrent pass urgent on, nothing else is urgent', async () => {
+  const seen = [];
+  const api = new WallboxApi({ request: async (method, path, options = {}) => { seen.push(options.urgent === true); return {}; } });
+  await api.pause(7, { urgent: true });
+  await api.setCurrent(7, 6, { urgent: true });
+  assert.deepStrictEqual(seen, [true, true]);
+  seen.length = 0;
+  await api.pause(7);
+  await api.setCurrent(7, 6);
+  await api.resume(7);
+  await api.resumeAutomations(7);
+  await api.setLocked(7, true);
+  await api.setEcoSmart(7, ECO_SMART.OFF);
+  assert.deepStrictEqual(seen, [false, false, false, false, false, false]);
+});
+
 test('api: Account errors pass through', async () => {
   const { api } = realApi(() => reply(403));
   await assert.rejects(api.pause(7), err => err.code === ERR.REFUSED);

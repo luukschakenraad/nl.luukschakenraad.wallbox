@@ -16,6 +16,7 @@ Based on [Wallbox Charger](https://github.com/rkokkelk/nl.xseth.wallbox) (`nl.xs
   * no extra reads around commands (only one poll about 30 s after a start, stop, Eco-Smart change or "Resume Eco-Smart and schedule"); a write that changes nothing (same current, lock or Eco-Smart mode) isn't sent
   * the "Change charging current" card: decreases go out at once, increases at most once a minute (the newest value wins), with result tokens (sent, queued, unchanged)
   * back-off when Wallbox is busy, and several chargers on one account share the budget (at least 60 s per charger, polls spread over the interval); a charger that left the account backs off on its own
+  * a stop and a lower charging current are still sent while the app backs off, as they may protect a fuse. Wallbox can still refuse them: the card then fails, and the app tries again after the back-off
 * **Others may change the charger too:** the app trusts the latest poll, not its own last command.
 * **Target power (Homey Energy):**
   * only in target power mode "Homey"; new chargers start in "Automatic", where Homey Energy leaves the charger alone

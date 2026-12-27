@@ -442,6 +442,80 @@ test('account: no fetch while blocked', async () => {
   assert.strictEqual(login.account.rejected, false);
 });
 
+test('account: an urgent request is sent while blocked, and leaves the back-off as it is', async () => {
+  const h = setup({ stored: valid() });
+  h.handlers.api = call => (call.method === 'GET' ? reply(429) : reply(200, { ok: true }));
+  await fails(h.account.request('GET', 'a'), ERR.THROTTLED);
+  const blockedUntil = h.account.blockedUntil;
+  assert.deepStrictEqual(await h.account.request('POST', 'b', { body: {}, urgent: true }), { ok: true });
+  assert.strictEqual(h.calls.length, 2);
+  assert.strictEqual(h.account.blockedUntil, blockedUntil, 'polls still wait');
+  const err = await fails(h.account.request('PUT', 'c'), ERR.THROTTLED);
+  assert.strictEqual(err.sent, false, 'other writes too');
+
+  await h.clock.advance(2 * MIN);
+  await fails(h.account.request('GET', 'a'), ERR.THROTTLED);
+  assert.strictEqual(h.account.blockedUntil, h.clock.now() + 4 * MIN, 'the level was not reset');
+});
+
+test('account: a throttled urgent request never shortens the back-off or raises its level', async () => {
+  const h = setup({ stored: valid() });
+  let retryAfter = null;
+  h.handlers.api = () => reply(429, undefined, retryAfter ? { 'Retry-After': retryAfter } : {});
+  await fails(h.account.request('GET', 'a'), ERR.THROTTLED);
+  await h.clock.advance(2 * MIN);
+  await fails(h.account.request('GET', 'a'), ERR.THROTTLED);
+  const blockedUntil = h.account.blockedUntil; // 4 min
+  const err = await fails(h.account.request('POST', 'b', { urgent: true }), ERR.THROTTLED);
+  assert.strictEqual(err.sent, true);
+  assert.strictEqual(err.status, 429);
+  assert.strictEqual(err.retryAt, blockedUntil);
+  assert.strictEqual(h.account.blockedUntil, blockedUntil);
+
+  retryAfter = '600';
+  await fails(h.account.request('POST', 'b', { urgent: true }), ERR.THROTTLED);
+  assert.strictEqual(h.account.blockedUntil, h.clock.now() + 10 * MIN, 'a longer Retry-After counts');
+
+  retryAfter = null;
+  await h.clock.advance(10 * MIN);
+  await fails(h.account.request('GET', 'a'), ERR.THROTTLED);
+  assert.strictEqual(h.account.blockedUntil, h.clock.now() + 8 * MIN, 'the next level, not two further');
+});
+
+test('account: urgent while blocked refreshes an expired token, but never signs in', async () => {
+  const h = setup({ stored: valid({ jwtTtl: T0 + 2 * MIN }) });
+  h.handlers.api = call => (call.method === 'GET' ? reply(429, undefined, { 'Retry-After': '600' }) : reply(200, { ok: true }));
+  await fails(h.account.request('GET', 'a'), ERR.THROTTLED);
+  await h.clock.advance(5 * MIN);
+  // A request that isn't urgent starts the renewal first and is held back: the urgent one goes on
+  const other = fails(h.account.request('PUT', 'c'), ERR.THROTTLED);
+  const urgent = h.account.request('POST', 'b', { urgent: true });
+  assert.strictEqual((await other).sent, false);
+  assert.deepStrictEqual(await urgent, { ok: true });
+  assert.strictEqual(h.count('refresh'), 1);
+  assert.strictEqual(h.count('signin'), 0);
+
+  const expired = setup({ stored: valid({ jwtTtl: T0 + 2 * MIN }) });
+  expired.handlers.api = () => reply(429, undefined, { 'Retry-After': '600' });
+  expired.handlers.refresh = () => reply(401);
+  await fails(expired.account.request('GET', 'a'), ERR.THROTTLED);
+  await expired.clock.advance(5 * MIN);
+  const err = await fails(expired.account.request('POST', 'b', { urgent: true }), ERR.THROTTLED);
+  assert.strictEqual(err.sent, false);
+  assert.strictEqual(expired.count('signin'), 0);
+});
+
+test('account: urgent requests stay within the write budget', async () => {
+  const h = setup({ stored: valid() });
+  h.handlers.api = call => (call.method === 'GET' ? reply(429) : reply(200, { ok: true }));
+  await fails(h.account.request('GET', 'a'), ERR.THROTTLED);
+  for (let i = 0; i < TIMING.WRITE_BUDGET.count; i++)
+    await h.account.request('POST', 'b', { urgent: true });
+  const err = await fails(h.account.request('POST', 'b', { urgent: true }), ERR.THROTTLED);
+  assert.strictEqual(err.sent, false);
+  assert.strictEqual(err.retryAt, T0 + MIN);
+});
+
 test('account: GET budget of 3 per minute counts the sign-in; waits up to 30 s, else throttled', async () => {
   const h = setup();
   await h.account.request('GET', 'a'); // sign-in + GET

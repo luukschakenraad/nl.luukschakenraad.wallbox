@@ -40,6 +40,7 @@ npx homey app validate --level publish       # manifest check, also regenerates 
    - A PUT response counts only until the next poll.
 2. **Wallbox rate limits are strict and unpublished.** Reports range from 1 request per minute per account, to 3 GET plus 5 writes per minute, to 5 per 5 minutes on some endpoints; sign-in is limited too.
    - Every request goes through `Account.request` (budget, back-off on 429, and on a 403 to a GET; a 403 on a status GET backs off only that charger).
+   - Only a user's Stop and a lower current from the card are sent during a back-off (`urgent`): they may protect a fuse. The budget still counts, and there is no sign-in while blocked. Don't make anything else urgent.
    - Don't add read-backs or polls around commands. The one poll asked for: about 30 s after a command that changes charging (Start, Stop, a target pause or resume, Eco-Smart, Resume automations), for the follow check, to confirm an own pause and to show the new status. Asked again when a regular poll came first.
    - Skip writes that change nothing.
    - Keep the chargers of an account spread over the interval (the poller's phase, slot × 60 s after a throttle).
